@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>应急一张图</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main id="loginView" class="login-shell">
+      <section class="login-panel">
+        <div>
+          <p class="eyebrow">AlexiuGIS / Emergency Map</p>
+          <h1>应急一张图</h1>
+          <p class="login-copy">统一维护应急资源、风险隐患、图层坐标和账号权限。</p>
+        </div>
+        <form id="loginForm" class="login-form">
+          <label>
+            <span>用户名</span>
+            <input name="username" autocomplete="username" spellcheck="false" required />
+          </label>
+          <label>
+            <span>密码</span>
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <button type="submit">登录后台</button>
+          <p id="loginError" class="form-error"></p>
+        </form>
+      </section>
+    </main>
+
+    <main id="appView" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark">JY</span>
+          <div>
+            <strong>一图通达</strong>
+            <small>数据维护后台</small>
+          </div>
+        </div>
+        <nav class="nav">
+          <button class="nav-item active" data-view="dashboard">态势总览</button>
+          <div class="nav-group">
+            <button class="nav-item nav-parent" type="button" data-view="units" aria-expanded="false">点位维护<span class="nav-caret">⌄</span></button>
+            <div class="nav-submenu" aria-label="点位维护子菜单">
+              <button class="nav-subitem" type="button" data-layer-name="防汛抢险救援队伍">救援队伍</button>
+              <button class="nav-subitem" type="button" data-layer-name="应急避难场所">避难场所</button>
+              <button class="nav-subitem" type="button" data-layer-name="应急物资仓库">物资仓库</button>
+              <button class="nav-subitem" type="button" data-layer-name="地下空间">地下空间</button>
+              <button class="nav-subitem" type="button" data-layer-name="易积水点位">积水点</button>
+              <button class="nav-subitem" type="button" data-layer-name="危房隐患">危房隐患</button>
+              <button class="nav-subitem" type="button" data-layer-name="重点单位">重点单位</button>
+            </div>
+          </div>
+          <button class="nav-item" data-view="users">用户管理</button>
+          <button class="nav-item" data-view="issues">数据问题</button>
+          <button class="nav-item" data-view="audit">操作日志</button>
+        </nav>
+        <div class="user-card">
+          <span id="currentUser">未登录</span>
+          <button id="logoutBtn" type="button">退出</button>
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">净月高新区应急救援</p>
+            <h2 id="viewTitle">态势总览</h2>
+          </div>
+          <button id="newUnitBtn" class="primary-action" type="button">新增点位</button>
+        </header>
+
+        <section id="dashboardView" class="view">
+          <div class="metric-grid">
+            <article class="metric">
+              <span>点位总数</span>
+              <strong id="totalUnits">0</strong>
+            </article>
+            <article class="metric">
+              <span>已定位</span>
+              <strong id="locatedUnits">0</strong>
+            </article>
+            <article class="metric warning">
+              <span>坐标待补充</span>
+              <strong id="missingCoordinates">0</strong>
+            </article>
+            <article class="metric">
+              <span>待审核</span>
+              <strong id="pendingAudit">0</strong>
+            </article>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel map-panel">
+              <div class="panel-head">
+                <h3>点位分布</h3>
+                <span>经纬度完整的数据会显示在图面</span>
+              </div>
+              <div id="mapCanvas" class="map-canvas"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h3>图层数量</h3>
+                <span>按一期建库优先级</span>
+              </div>
+              <div id="layerStats" class="layer-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="unitsView" class="view hidden">
+          <div class="filters">
+            <input id="keywordFilter" placeholder="搜索名称、地址、联系人" />
+            <select id="layerFilter"></select>
+            <select id="coordinateFilter">
+              <option value="">全部坐标状态</option>
+              <option value="已定位">已定位</option>
+              <option value="待补充">待补充</option>
+              <option value="待核实">待核实</option>
+            </select>
+            <button id="searchBtn" type="button">查询</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>名称</th>
+                  <th>图层</th>
+                  <th>地址</th>
+                  <th>经纬度</th>
+                  <th>责任单位</th>
+                  <th>联系人</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="unitsTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="usersView" class="view hidden">
+          <div class="split-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h3 id="userFormTitle">新增用户</h3>
+                <span>管理员可创建维护账号</span>
+              </div>
+              <form id="userForm" class="stack-form">
+                <input name="username" placeholder="登录名" required />
+                <input name="display_name" placeholder="姓名" required />
+                <input name="phone" placeholder="联系电话" />
+                <select name="department_id"></select>
+                <select name="role_id"></select>
+                <input name="password" type="password" placeholder="初始密码" required />
+                <button id="userSubmitBtn" type="submit">创建用户</button>
+                <button id="cancelUserEditBtn" class="hidden" type="button">取消编辑</button>
+                <p id="userFormError" class="form-error"></p>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h3>账号列表</h3>
+                <span>按部门和角色授权</span>
+              </div>
+              <div id="usersList" class="compact-list"></div>
+            </section>
+          </div>
+        </section>
+
+
+        <section id="issuesView" class="view hidden">
+          <div class="split-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h3>表格导入状态</h3>
+                <span>真实台账文件与导入结果</span>
+              </div>
+              <div id="sourceTableList" class="compact-list"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h3>问题标注</h3>
+                <span>缺文件、缺字段、缺坐标、导入失败</span>
+              </div>
+              <div id="issueList" class="audit-list"></div>
+            </section>
+          </div>
+        </section>
+        <section id="auditView" class="view hidden">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>操作日志</h3>
+              <span>登录、数据维护、归档留痕</span>
+            </div>
+            <div id="auditList" class="audit-list"></div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <dialog id="unitDialog">
+      <form id="unitForm" method="dialog" class="unit-form">
+        <div class="dialog-head">
+          <h3 id="unitDialogTitle">新增点位</h3>
+          <button type="button" id="closeUnitDialog">关闭</button>
+        </div>
+        <input type="hidden" name="id" />
+        <div class="form-grid">
+          <label><span>点位名称</span><input name="name" required /></label>
+          <label><span>点位类型</span><input name="unit_type" required placeholder="救援队伍/避难场所/危房" /></label>
+          <label><span>所属图层</span><select name="layer_id" required></select></label>
+          <label><span>责任单位</span><select name="responsible_department_id"></select></label>
+          <label class="wide"><span>地址</span><input name="address" /></label>
+          <label><span>经度</span><input name="longitude" type="number" step="0.000001" placeholder="可暂缺" /></label>
+          <label><span>纬度</span><input name="latitude" type="number" step="0.000001" placeholder="可暂缺" /></label>
+          <label><span>坐标状态</span><select name="coordinate_status">
+            <option>已定位</option>
+            <option>待补充</option>
+            <option>待核实</option>
+          </select></label>
+          <label><span>业务状态</span><input name="status" placeholder="可用/开放/预警/待核实" /></label>
+          <label><span>联系人</span><input name="contact_name" /></label>
+          <label><span>联系电话</span><input name="contact_phone" /></label>
+          <label><span>审核状态</span><select name="audit_status">
+            <option>待审核</option>
+            <option>已审核</option>
+            <option>退回修改</option>
+          </select></label>
+          <label class="wide"><span>扩展属性 JSON</span><textarea name="attributes" rows="4" placeholder='{"容纳人数": 1200}'></textarea></label>
+          <label class="wide"><span>备注</span><textarea name="remark" rows="3"></textarea></label>
+        </div>
+        <p id="unitFormError" class="form-error"></p>
+        <div class="dialog-actions">
+          <button type="button" id="archiveUnitBtn" class="danger hidden">归档</button>
+          <button type="submit" class="primary-action">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
+
